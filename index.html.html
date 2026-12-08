@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1v1 Elo Ladder — Public Standings</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --win: #22c55e;
+      --loss: #ef4444;
+      --border: #334155;
+      --gold: #facc15;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.75rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge-readonly {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #082f49;
+      border-color: var(--accent);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 600;
+    }
+
+    .stat-value {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--text);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 1.12rem;
+    }
+
+    input.search-input {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      min-width: 220px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    .lb-header, .lb-row {
+      display: grid;
+      grid-template-columns: 56px 1.6fr 130px 80px 100px 70px 75px 75px;
+      align-items: center;
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.92rem;
+      min-width: 720px;
+    }
+
+    .lb-header {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .lb-row:hover {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .tier-badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .tier-gm { background: rgba(244, 63, 94, 0.2); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.4); }
+    .tier-diamond { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .tier-plat { background: rgba(45, 212, 191, 0.2); color: #5eead4; border: 1px solid rgba(45, 212, 191, 0.4); }
+    .tier-gold { background: rgba(250, 204, 21, 0.2); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.4); }
+    .tier-silver { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.4); }
+    .tier-bronze { background: rgba(217, 119, 6, 0.2); color: #fcd34d; border: 1px solid rgba(217, 119, 6, 0.4); }
+
+    .elo-badge {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .pos { color: var(--win); font-weight: 600; }
+    .neg { color: var(--loss); font-weight: 600; }
+    .muted { color: var(--muted); }
+    .empty { color: var(--muted); font-size: 0.92rem; padding: 12px 0; }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 14px;
+      font-size: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .bracket-wrap {
+      display: flex;
+      gap: 24px;
+      overflow-x: auto;
+      padding-bottom: 12px;
+    }
+
+    .bracket-round {
+      min-width: 230px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .round-title {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .match-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .match-slot {
+      padding: 9px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .match-slot:last-child { border-bottom: none; }
+    .match-slot.winner {
+      background: rgba(34, 197, 94, 0.12);
+      color: #86efac;
+      font-weight: 700;
+    }
+
+    .champion-banner {
+      background: rgba(250, 204, 21, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      color: #fde047;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .notice-box {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      margin-bottom: 18px;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>1v1 Elo Ladder <span class="badge-readonly">View Only</span></h1>
+        <div id="lastUpdated" class="subtitle">Loading ladder standings...</div>
+      </div>
+    </header>
+
+    <div id="statusNotice" class="notice-box" style="display:none;"></div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="standingsTab">Rank Standings</button>
+      <button class="tab-btn" data-tab="matchesTab">Recent Matches</button>
+      <button class="tab-btn" data-tab="tournamentTab">Tournament Bracket</button>
+    </div>
+
+    <div id="standingsTab" class="tab-panel active">
+      <div class="stats-grid" id="statsGrid"></div>
+      <section class="card">
+        <div class="card-header">
+          <h2>Leaderboard</h2>
+          <input id="searchInput" class="search-input" type="text" placeholder="Search player name..." />
+        </div>
+        <div class="table-wrap" id="leaderboardWrap"></div>
+      </section>
+    </div>
+
+    <div id="matchesTab" class="tab-panel">
+      <section class="card">
+        <div class="card-header">
+          <h2>Match History</h2>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </section>
+    </div>
+
+    <div id="tournamentTab" class="tab-panel">
+      <section class="card">
+        <div class="card-header">
+          <h2 id="tournamentTitle">Tournament Bracket</h2>
+        </div>
+        <div id="tournamentWrap"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    let ladderData = {
+      players: new Array(),
+      matches: new Array(),
+      tournament: null,
+      exportedAt: null
+    };
+
+    const tabs = document.querySelectorAll(".tab-btn");
+    const panels = document.querySelectorAll(".tab-panel");
+    const statsGrid = document.getElementById("statsGrid");
+    const leaderboardWrap = document.getElementById("leaderboardWrap");
+    const historyList = document.getElementById("historyList");
+    const tournamentWrap = document.getElementById("tournamentWrap");
+    const tournamentTitle = document.getElementById("tournamentTitle");
+    const searchInput = document.getElementById("searchInput");
+    const lastUpdated = document.getElementById("lastUpdated");
+    const statusNotice = document.getElementById("statusNotice");
+
+    tabs.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        tabs.forEach(function (b) { b.classList.remove("active"); });
+        panels.forEach(function (p) { p.classList.remove("active"); });
+        btn.classList.add("active");
+        document.getElementById(btn.getAttribute("data-tab")).classList.add("active");
+      });
+    });
+
+    searchInput.addEventListener("input", function () {
+      renderLeaderboard();
+    });
+
+    function makeEl(tag, className, text) {
+      const el = document.createElement(tag);
+      if (className) el.className = className;
+      if (text !== undefined) el.textContent = text;
+      return el;
+    }
+
+    function getTier(elo) {
+      if (elo >= 1600) return { label: "Grandmaster", cls: "tier-gm" };
+      if (elo >= 1450) return { label: "Diamond", cls: "tier-diamond" };
+      if (elo >= 1325) return { label: "Platinum", cls: "tier-plat" };
+      if (elo >= 1225) return { label: "Gold", cls: "tier-gold" };
+      if (elo >= 1125) return { label: "Silver", cls: "tier-silver" };
+      return { label: "Bronze", cls: "tier-bronze" };
+    }
+
+    function renderStats() {
+      statsGrid.innerHTML = "";
+      const players = ladderData.players || new Array();
+      const matches = ladderData.matches || new Array();
+
+      const ranked = players.slice().sort(function (a, b) {
+        if (b.elo !== a.elo) return b.elo - a.elo;
+        return b.wins - a.wins;
+      });
+
+      const leaderText = ranked.length > 0 ? ranked[0].name + " (" + ranked[0].elo + ")" : "—";
+      const avgElo = players.length > 0
+        ? Math.round(players.reduce(function (sum, p) { return sum + p.elo; }, 0) / players.length)
+        : 1200;
+
+      const items = [
+        { label: "Total Players", val: String(players.length) },
+        { label: "Matches Played", val: String(matches.length) },
+        { label: "#1 Leader", val: leaderText },
+        { label: "Average Elo", val: String(avgElo) }
+      ];
+
+      items.forEach(function (item) {
+        const card = makeEl("div", "stat-card");
+        card.appendChild(makeEl("div", "stat-label", item.label));
+        card.appendChild(makeEl("div", "stat-value", item.val));
+        statsGrid.appendChild(card);
+      });
+    }
+
+    function renderLeaderboard() {
+      leaderboardWrap.innerHTML = "";
+      const players = ladderData.players || new Array();
+      const query = searchInput.value.trim().toLowerCase();
+
+      if (players.length === 0) {
+        leaderboardWrap.appendChild(makeEl("div", "empty", "No player standings loaded yet."));
+        return;
+      }
+
+      const ranked = players.slice().sort(function (a, b) {
+        if (b.elo !== a.elo) return b.elo - a.elo;
+        return b.wins - a.wins || a.name.localeCompare(b.name);
+      });
+
+      const header = makeEl("div", "lb-header");
+      ["Rank", "Player", "Tier", "Elo", "Record", "Games", "Win %", "Streak"].forEach(function (col) {
+        header.appendChild(makeEl("div", "", col));
+      });
+      leaderboardWrap.appendChild(header);
+
+      let shownCount = 0;
+
+      ranked.forEach(function (p, idx) {
+        if (query && p.name.toLowerCase().indexOf(query) === -1) return;
+        shownCount += 1;
+
+        const total = p.wins + p.losses;
+        const winRate = total > 0 ? Math.round((p.wins / total) * 100) + "%" : "0%";
+        const tier = getTier(p.elo);
+
+        const row = makeEl("div", "lb-row");
+        row.appendChild(makeEl("div", "", "#" + (idx + 1)));
+
+        const nameCell = makeEl("div");
+        nameCell.appendChild(makeEl("strong", "", p.name));
+        row.appendChild(nameCell);
+
+        const tierCell = makeEl("div");
+        tierCell.appendChild(makeEl("span", "tier-badge " + tier.cls, tier.label));
+        row.appendChild(tierCell);
+
+        row.appendChild(makeEl("div", "elo-badge", String(p.elo)));
+        row.appendChild(makeEl("div", "", p.wins + "W - " + p.losses + "L"));
+        row.appendChild(makeEl("div", "", String(total)));
+        row.appendChild(makeEl("div", "", winRate));
+
+        if (p.streak > 0) {
+          row.appendChild(makeEl("div", "pos", p.streak + "W"));
+        } else if (p.streak < 0) {
+          row.appendChild(makeEl("div", "neg", Math.abs(p.streak) + "L"));
+        } else {
+          row.appendChild(makeEl("div", "muted", "—"));
+        }
+
+        leaderboardWrap.appendChild(row);
+      });
+
+      if (shownCount === 0) {
+        leaderboardWrap.appendChild(makeEl("div", "empty", "No players match that search."));
+      }
+    }
+
+    function renderHistory() {
+      historyList.innerHTML = "";
+      const matches = ladderData.matches || new Array();
+
+      if (matches.length === 0) {
+        historyList.appendChild(makeEl("div", "empty", "No matches recorded yet."));
+        return;
+      }
+
+      matches.forEach(function (m) {
+        const dt = m.timestamp ? new Date(m.timestamp).toLocaleString(undefined, {
+          month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"
+        }) : "";
+
+        const item = makeEl("div", "history-item");
+        const left = makeEl("div");
+        left.appendChild(makeEl("strong", "", m.winnerName));
+        left.appendChild(document.createTextNode(" "));
+        left.appendChild(makeEl("span", "pos", "(+" + m.gain + ")"));
+        left.appendChild(document.createTextNode(" defeated "));
+        left.appendChild(makeEl("strong", "", m.loserName));
+        left.appendChild(document.createTextNode(" "));
+        left.appendChild(makeEl("span", "neg", "(" + m.loss + ")"));
+
+        item.appendChild(left);
+        item.appendChild(makeEl("span", "muted", dt));
+        historyList.appendChild(item);
+      });
+    }
+
+    function renderTournament() {
+      tournamentWrap.innerHTML = "";
+      const t = ladderData.tournament;
+
+      if (!t || !Array.isArray(t.rounds) || t.rounds.length === 0) {
+        tournamentTitle.textContent = "Tournament Bracket";
+        tournamentWrap.appendChild(makeEl("div", "empty", "No active or completed tournament in the current standings."));
+        return;
+      }
+
+      tournamentTitle.textContent = t.name || "Tournament Bracket";
+
+      const finalRound = t.rounds[t.rounds.length - 1];
+      if (finalRound && finalRound[0] && finalRound[0].winner) {
+        tournamentWrap.appendChild(makeEl("div", "champion-banner", "Champion: " + finalRound[0].winner.name));
+      }
+
+      const bracket = makeEl("div", "bracket-wrap");
+
+      t.rounds.forEach(function (roundMatches, rIdx) {
+        const roundCol = makeEl("div", "bracket-round");
+        const rName = rIdx === t.rounds.length - 1
+          ? "Finals"
+          : rIdx === t.rounds.length - 2
+            ? "Semifinals"
+            : "Round " + (rIdx + 1);
+
+        roundCol.appendChild(makeEl("div", "round-title", rName));
+
+        roundMatches.forEach(function (match) {
+          const box = makeEl("div", "match-box");
+          const slots = [match.p1, match.p2];
+
+          slots.forEach(function (player, sIdx) {
+            const isWinner = match.winner && player && match.winner.id === player.id;
+            const slot = makeEl("div", isWinner ? "match-slot winner" : "match-slot");
+            const label = player ? player.name : (sIdx === 1 && match.bye ? "BYE" : "TBD");
+            slot.appendChild(makeEl("span", "", label));
+            if (player && player.elo !== undefined) {
+              slot.appendChild(makeEl("span", "muted", String(player.elo)));
+            }
+            box.appendChild(slot);
+          });
+
+          roundCol.appendChild(box);
+        });
+
+        bracket.appendChild(roundCol);
+      });
+
+      tournamentWrap.appendChild(bracket);
+    }
+
+    function renderAll() {
+      renderStats();
+      renderLeaderboard();
+      renderHistory();
+      renderTournament();
+
+      if (ladderData.exportedAt) {
+        const formatted = new Date(ladderData.exportedAt).toLocaleString();
+        lastUpdated.textContent = "Official Read-Only Standings · Last Updated: " + formatted;
+      } else {
+        lastUpdated.textContent = "Official Read-Only Standings · Starting Elo: 1200 · K-Factor: 32";
+      }
+    }
+
+    function loadData() {
+      fetch("data.json?t=" + Date.now())
+        .then(function (res) {
+          if (!res.ok) throw new Error("No data.json");
+          return res.json();
+        })
+        .then(function (json) {
+          if (json && Array.isArray(json.players)) {
+            ladderData = json;
+            statusNotice.style.display = "none";
+            renderAll();
+          }
+        })
+        .catch(function () {
+          statusNotice.style.display = "block";
+          statusNotice.textContent = "Setup Note: Place your exported save file named data.json in the same folder as this index.html file and host them together (e.g., on Netlify Drop or GitHub Pages) to display live standings.";
+          renderAll();
+        });
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
