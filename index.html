@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TAU CETI IV // Admin Command Console</title>
+  <title>TAU CETI IV // 1v1 Runner Ladder</title>
   <style>
     :root {
       --bg: #07080b;
@@ -505,66 +505,30 @@
 <body>
   <div class="container">
     <div class="hud-topbar">
-      <span>UESC // ADMIN COMMAND TERMINAL</span>
-      <span>LOCAL STORAGE + JSON SYNC</span>
+      <span>SYS.NET // TAU CETI IV TELEMETRY</span>
+      <span id="lastUpdatedLabel">STATUS: SYNCING DATA.JSON...</span>
     </div>
 
     <header>
       <div>
         <h1><span class="logo-mark"></span>1v1 Runner Ladder</h1>
-        <div class="subtitle">Base Rating: 1200 · K-Factor: 32 · Admin Control</div>
-      </div>
-      <div class="actions">
-        <button id="exportBtn" class="secondary" type="button">Export Save</button>
-        <button id="importBtn" class="secondary" type="button">Import Save</button>
-        <input id="importFileInput" type="file" accept=".json,application/json" style="display:none;" />
-        <button id="undoBtn" class="secondary" type="button" disabled>Undo Last</button>
-        <button id="resetBtn" class="danger" type="button">Reset All</button>
+        <div class="subtitle">Base Rating: 1200 · K-Factor: 32 · Read-Only Public Feed</div>
       </div>
     </header>
 
     <nav class="tabs">
-      <button class="tab-btn active" type="button" data-tab="matches">Matches &amp; Runners</button>
-      <button class="tab-btn" type="button" data-tab="standings">Rank Standings</button>
-      <button class="tab-btn" type="button" data-tab="tournaments">Tournaments</button>
+      <button class="tab-btn active" type="button" data-tab="standings">Rank Standings</button>
+      <button class="tab-btn" type="button" data-tab="matches">Recent Matches</button>
+      <button class="tab-btn" type="button" data-tab="tournament">Tournament Bracket</button>
     </nav>
 
-    <!-- TAB 1: MATCHES & PLAYERS -->
-    <section id="tab-matches" class="tab-panel active">
-      <div class="grid-2">
-        <div class="card">
-          <h2>Register Runner</h2>
-          <form id="addPlayerForm" class="row">
-            <input id="playerNameInput" type="text" placeholder="Runner callsign..." maxlength="30" required />
-            <button type="submit">Add</button>
-          </form>
-        </div>
-
-        <div class="card">
-          <h2>Log 1v1 Engagement</h2>
-          <form id="matchForm">
-            <div class="row">
-              <select id="winnerSelect" aria-label="Winner"></select>
-              <span class="muted">eliminated</span>
-              <select id="loserSelect" aria-label="Loser"></select>
-              <button type="submit" id="recordMatchBtn">Log Result</button>
-            </div>
-            <div id="matchPreview" class="preview">Register at least 2 runners to log a match.</div>
-          </form>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>Recent Combat Log</h2>
-        <div id="historyList" class="history-list"></div>
-      </div>
-    </section>
-
-    <!-- TAB 2: RANK STANDINGS -->
-    <section id="tab-standings" class="tab-panel">
+    <section id="tab-standings" class="tab-panel active">
       <div class="stats-grid" id="statsGrid"></div>
       <div class="card">
-        <h2>Full Classification Standings</h2>
+        <div class="row" style="justify-content: space-between; margin-bottom: 12px;">
+          <h2 style="margin:0;">Active Runner Standings</h2>
+          <input id="searchInput" type="text" placeholder="Filter runner callsign..." style="max-width: 260px;" />
+        </div>
         <div id="leaderboardWrap"></div>
         <div class="tier-legend">
           <span>CLASSIFICATIONS:</span>
@@ -578,115 +542,35 @@
       </div>
     </section>
 
-    <!-- TAB 3: TOURNAMENTS -->
-    <section id="tab-tournaments" class="tab-panel">
-      <div class="card" style="margin-bottom: 18px;">
-        <h2>Initialize Elimination Bracket</h2>
-        <div class="row" style="margin-bottom: 10px;">
-          <input id="tourneyNameInput" type="text" placeholder="Operation name (e.g. Tau Ceti Cup #1)" />
-          <select id="seedModeSelect" style="max-width: 210px;">
-            <option value="elo">Seed by Highest Elo</option>
-            <option value="random">Random Seeding</option>
-          </select>
-          <label class="check-pill" style="flex:0 0 auto;">
-            <input id="tourneyAffectsElo" type="checkbox" checked />
-            <span>Update Ladder Elo</span>
-          </label>
-          <button id="createTourneyBtn" type="button">Generate Bracket</button>
-        </div>
-        <div class="muted" style="font-size:0.82rem;">Select participating runners (minimum 2):</div>
-        <div id="tourneyPlayerChecklist" class="player-checklist"></div>
-      </div>
-
+    <section id="tab-matches" class="tab-panel">
       <div class="card">
-        <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
-          <h2 style="margin:0;">Active Bracket</h2>
-          <button id="clearTourneyBtn" class="danger" type="button" style="display:none;">Clear Bracket</button>
-        </div>
+        <h2>Combat Telemetry Log</h2>
+        <div id="historyList" class="history-list"></div>
+      </div>
+    </section>
+
+    <section id="tab-tournament" class="tab-panel">
+      <div class="card">
+        <h2>Elimination Bracket</h2>
         <div id="bracketWrap"></div>
       </div>
     </section>
   </div>
 
   <script>
-    const STORAGE_KEY = "elo_1v1_ladder_marathon_v1";
-    const LEGACY_KEYS = ["elo_1v1_ladder_v2", "elo_1v1_ladder_v1"];
-    const START_ELO = 1200;
-    const K_FACTOR = 32;
+    let state = {
+      players: new Array(),
+      matches: new Array(),
+      tournament: null,
+      exportedAt: null
+    };
 
-    let state = loadState();
-
-    const addPlayerForm = document.getElementById("addPlayerForm");
-    const playerNameInput = document.getElementById("playerNameInput");
-    const matchForm = document.getElementById("matchForm");
-    const winnerSelect = document.getElementById("winnerSelect");
-    const loserSelect = document.getElementById("loserSelect");
-    const matchPreview = document.getElementById("matchPreview");
-    const recordMatchBtn = document.getElementById("recordMatchBtn");
-    const leaderboardWrap = document.getElementById("leaderboardWrap");
     const statsGrid = document.getElementById("statsGrid");
+    const leaderboardWrap = document.getElementById("leaderboardWrap");
     const historyList = document.getElementById("historyList");
-    const undoBtn = document.getElementById("undoBtn");
-    const resetBtn = document.getElementById("resetBtn");
-    const exportBtn = document.getElementById("exportBtn");
-    const importBtn = document.getElementById("importBtn");
-    const importFileInput = document.getElementById("importFileInput");
-
-    const tourneyNameInput = document.getElementById("tourneyNameInput");
-    const seedModeSelect = document.getElementById("seedModeSelect");
-    const tourneyAffectsElo = document.getElementById("tourneyAffectsElo");
-    const createTourneyBtn = document.getElementById("createTourneyBtn");
-    const clearTourneyBtn = document.getElementById("clearTourneyBtn");
-    const tourneyPlayerChecklist = document.getElementById("tourneyPlayerChecklist");
     const bracketWrap = document.getElementById("bracketWrap");
-
-    function createEmptyState() {
-      return {
-        players: new Array(),
-        matches: new Array(),
-        tournament: null,
-        snapshots: new Array()
-      };
-    }
-
-    function loadState() {
-      try {
-        let raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) {
-          for (let i = 0; i < LEGACY_KEYS.length; i++) {
-            const legacy = localStorage.getItem(LEGACY_KEYS[i]);
-            if (legacy) { raw = legacy; break; }
-          }
-        }
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.players) && Array.isArray(parsed.matches)) {
-            return {
-              players: parsed.players,
-              matches: parsed.matches,
-              tournament: parsed.tournament || null,
-              snapshots: Array.isArray(parsed.snapshots) ? parsed.snapshots : new Array()
-            };
-          }
-        }
-      } catch (err) {}
-      return createEmptyState();
-    }
-
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (err) {}
-    }
-
-    function pushSnapshot() {
-      state.snapshots.push(JSON.stringify({
-        players: state.players,
-        matches: state.matches,
-        tournament: state.tournament
-      }));
-      if (state.snapshots.length > 40) state.snapshots.shift();
-    }
+    const searchInput = document.getElementById("searchInput");
+    const lastUpdatedLabel = document.getElementById("lastUpdatedLabel");
 
     function makeEl(tag, className, text) {
       const el = document.createElement(tag);
@@ -715,99 +599,7 @@
       });
     });
 
-    function expectedScore(ratingA, ratingB) {
-      return 1 / (1 + Math.pow(10, (ratingB - ratingA) / 400));
-    }
-
-    function calcEloDelta(winnerElo, loserElo) {
-      const expWin = expectedScore(winnerElo, loserElo);
-      const expLoss = expectedScore(loserElo, winnerElo);
-      const gain = Math.round(K_FACTOR * (1 - expWin));
-      const loss = Math.round(K_FACTOR * (0 - expLoss));
-      return {
-        gain: Math.max(1, gain),
-        loss: Math.min(-1, loss)
-      };
-    }
-
-    function getPlayer(id) {
-      return state.players.find(function (p) { return p.id === id; });
-    }
-
-    function recordMatchResult(winnerId, loserId) {
-      const winner = getPlayer(winnerId);
-      const loser = getPlayer(loserId);
-      if (!winner || !loser || winner.id === loser.id) return;
-
-      const delta = calcEloDelta(winner.elo, loser.elo);
-      winner.elo += delta.gain;
-      winner.wins += 1;
-      winner.streak = winner.streak > 0 ? winner.streak + 1 : 1;
-
-      loser.elo += delta.loss;
-      loser.losses += 1;
-      loser.streak = loser.streak < 0 ? loser.streak - 1 : -1;
-
-      state.matches.unshift({
-        id: String(Date.now() + Math.random()),
-        winnerName: winner.name,
-        loserName: loser.name,
-        gain: delta.gain,
-        loss: delta.loss,
-        timestamp: Date.now()
-      });
-    }
-
-    function updateSelects() {
-      const prevWinner = winnerSelect.value;
-      const prevLoser = loserSelect.value;
-
-      const sorted = state.players.slice().sort(function (a, b) {
-        return a.name.localeCompare(b.name);
-      });
-
-      winnerSelect.innerHTML = "";
-      loserSelect.innerHTML = "";
-
-      sorted.forEach(function (p) {
-        const label = p.name + " (" + p.elo + ")";
-        winnerSelect.add(new Option(label, p.id));
-        loserSelect.add(new Option(label, p.id));
-      });
-
-      if (sorted.some(function (p) { return p.id === prevWinner; })) winnerSelect.value = prevWinner;
-      if (sorted.some(function (p) { return p.id === prevLoser; })) loserSelect.value = prevLoser;
-
-      if (winnerSelect.value === loserSelect.value && sorted.length >= 2) {
-        const alt = sorted.find(function (p) { return p.id !== winnerSelect.value; });
-        if (alt) loserSelect.value = alt.id;
-      }
-
-      updatePreview();
-    }
-
-    function updatePreview() {
-      const winner = getPlayer(winnerSelect.value);
-      const loser = getPlayer(loserSelect.value);
-      matchPreview.innerHTML = "";
-
-      if (!winner || !loser || winner.id === loser.id) {
-        recordMatchBtn.disabled = true;
-        matchPreview.textContent =
-          state.players.length < 2
-            ? "Register at least 2 runners to log a match."
-            : "Select two distinct runners.";
-        return;
-      }
-
-      recordMatchBtn.disabled = false;
-      const delta = calcEloDelta(winner.elo, loser.elo);
-      matchPreview.appendChild(document.createTextNode(winner.name + " "));
-      matchPreview.appendChild(makeEl("span", "pos", "+" + delta.gain));
-      matchPreview.appendChild(document.createTextNode(" (" + (winner.elo + delta.gain) + ") · " + loser.name + " "));
-      matchPreview.appendChild(makeEl("span", "neg", String(delta.loss)));
-      matchPreview.appendChild(document.createTextNode(" (" + (loser.elo + delta.loss) + ")"));
-    }
+    searchInput.addEventListener("input", renderLeaderboard);
 
     function renderStats() {
       statsGrid.innerHTML = "";
@@ -817,14 +609,16 @@
       const leader = ranked.length > 0 ? ranked[0].name + " (" + ranked[0].elo + ")" : "N/A";
       const avgElo = state.players.length > 0
         ? Math.round(state.players.reduce(function (sum, p) { return sum + p.elo; }, 0) / state.players.length)
-        : START_ELO;
+        : 1200;
 
-      [
+      const items = [
         { label: "Active Runners", val: String(state.players.length) },
         { label: "Logged Engagements", val: String(state.matches.length) },
         { label: "Apex Leader", val: leader },
         { label: "Mean Rating", val: String(avgElo) }
-      ].forEach(function (item) {
+      ];
+
+      items.forEach(function (item) {
         const box = makeEl("div", "stat-box");
         box.appendChild(makeEl("div", "stat-label", item.label));
         box.appendChild(makeEl("div", "stat-value", item.val));
@@ -834,29 +628,39 @@
 
     function renderLeaderboard() {
       leaderboardWrap.innerHTML = "";
-      if (state.players.length === 0) {
-        leaderboardWrap.appendChild(makeEl("div", "empty", "No runners registered yet."));
-        return;
-      }
-
-      const header = makeEl("div", "lb-header");
-      ["Rank", "Runner", "Classification", "Elo", "Record", "Win %", "Streak"].forEach(function (col, i) {
-        header.appendChild(makeEl("div", i >= 5 ? "hide-mobile" : "", col));
-      });
-      leaderboardWrap.appendChild(header);
+      const query = searchInput.value.trim().toLowerCase();
 
       const ranked = state.players.slice().sort(function (a, b) {
         if (b.elo !== a.elo) return b.elo - a.elo;
         return b.wins - a.wins || a.name.localeCompare(b.name);
       });
 
-      ranked.forEach(function (p, idx) {
+      const filtered = ranked.map(function (p, idx) {
+        return { player: p, rank: idx + 1 };
+      }).filter(function (entry) {
+        return !query || entry.player.name.toLowerCase().includes(query);
+      });
+
+      if (filtered.length === 0) {
+        leaderboardWrap.appendChild(makeEl("div", "empty", "No matching runners found in telemetry."));
+        return;
+      }
+
+      const header = makeEl("div", "lb-header");
+      ["Rank", "Runner", "Classification", "Elo", "Record", "Win %", "Streak"].forEach(function (col, i) {
+        const cls = i >= 5 ? "hide-mobile" : "";
+        header.appendChild(makeEl("div", cls, col));
+      });
+      leaderboardWrap.appendChild(header);
+
+      filtered.forEach(function (entry) {
+        const p = entry.player;
         const total = p.wins + p.losses;
         const winRate = total > 0 ? Math.round((p.wins / total) * 100) + "%" : "0%";
         const tier = getMarathonTier(p.elo);
 
         const row = makeEl("div", "lb-row");
-        row.appendChild(makeEl("div", "", "#" + (idx + 1)));
+        row.appendChild(makeEl("div", "", "#" + entry.rank));
 
         const nameCell = makeEl("div");
         nameCell.appendChild(makeEl("strong", "", p.name));
@@ -885,12 +689,14 @@
     function renderHistory() {
       historyList.innerHTML = "";
       if (state.matches.length === 0) {
-        historyList.appendChild(makeEl("div", "empty", "No engagements recorded yet."));
+        historyList.appendChild(makeEl("div", "empty", "No combat results logged yet."));
         return;
       }
 
-      state.matches.slice(0, 40).forEach(function (m) {
-        const time = new Date(m.timestamp).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+      state.matches.slice(0, 50).forEach(function (m) {
+        const time = new Date(m.timestamp).toLocaleString(undefined, {
+          month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"
+        });
         const item = makeEl("div", "history-item");
 
         const left = makeEl("div");
@@ -908,68 +714,15 @@
       });
     }
 
-    function renderTourneyChecklist() {
-      const checkedIds = new Set();
-      tourneyPlayerChecklist.querySelectorAll("input:checked").forEach(function (cb) {
-        checkedIds.add(cb.value);
-      });
-
-      tourneyPlayerChecklist.innerHTML = "";
-      if (state.players.length === 0) {
-        tourneyPlayerChecklist.appendChild(makeEl("div", "empty", "Register runners in the first tab to build a bracket."));
-        return;
-      }
-
-      const sorted = state.players.slice().sort(function (a, b) { return b.elo - a.elo; });
-      sorted.forEach(function (p) {
-        const lbl = makeEl("label", "check-pill");
-        const cb = document.createElement("input");
-        cb.type = "checkbox";
-        cb.value = p.id;
-        cb.checked = checkedIds.size === 0 ? true : checkedIds.has(p.id);
-        lbl.appendChild(cb);
-        lbl.appendChild(document.createTextNode(p.name + " (" + p.elo + ")"));
-        tourneyPlayerChecklist.appendChild(lbl);
-      });
-    }
-
-    function advanceBracketMatch(roundIdx, matchIdx, winnerPlayer) {
-      const t = state.tournament;
-      if (!t) return;
-      const match = t.rounds[roundIdx][matchIdx];
-      if (!match || match.winner || !match.p1 || !match.p2) return;
-
-      pushSnapshot();
-      const loserPlayer = match.p1.id === winnerPlayer.id ? match.p2 : match.p1;
-      match.winner = { id: winnerPlayer.id, name: winnerPlayer.name };
-
-      if (t.affectsElo) {
-        recordMatchResult(winnerPlayer.id, loserPlayer.id);
-      }
-
-      if (roundIdx + 1 < t.rounds.length) {
-        const nextMatch = t.rounds[roundIdx + 1][Math.floor(matchIdx / 2)];
-        if (matchIdx % 2 === 0) {
-          nextMatch.p1 = { id: winnerPlayer.id, name: winnerPlayer.name };
-        } else {
-          nextMatch.p2 = { id: winnerPlayer.id, name: winnerPlayer.name };
-        }
-      }
-
-      render();
-    }
-
     function renderBracket() {
       bracketWrap.innerHTML = "";
       const t = state.tournament;
-      clearTourneyBtn.style.display = t ? "inline-block" : "none";
-
       if (!t || !Array.isArray(t.rounds) || t.rounds.length === 0) {
-        bracketWrap.appendChild(makeEl("div", "empty", "No active bracket. Select runners above and click Generate Bracket."));
+        bracketWrap.appendChild(makeEl("div", "empty", "No active tournament bracket in current feed."));
         return;
       }
 
-      const title = makeEl("h3", "", t.name);
+      const title = makeEl("h3", "", t.name || "Elimination Bracket");
       title.style.marginTop = "0";
       bracketWrap.appendChild(title);
 
@@ -984,25 +737,15 @@
         const rName = rIdx === t.rounds.length - 1 ? "Finals" : "Round " + (rIdx + 1);
         col.appendChild(makeEl("div", "round-title", rName));
 
-        round.forEach(function (match, mIdx) {
+        round.forEach(function (match) {
           const box = makeEl("div", "match-box");
-          const canPick = !match.winner && match.p1 && match.p2;
-
           [match.p1, match.p2].forEach(function (player) {
             const isWin = match.winner && player && match.winner.id === player.id;
-            const cls = "seed-slot" + (isWin ? " winner" : "") + (canPick ? " clickable" : "");
-            const slot = makeEl("div", cls);
+            const slot = makeEl("div", "seed-slot" + (isWin ? " winner" : ""));
             slot.appendChild(makeEl("span", "", player ? player.name : "TBD"));
-            if (isWin) slot.appendChild(makeEl("span", "", "WIN"));
-
-            if (canPick && player) {
-              slot.addEventListener("click", function () {
-                advanceBracketMatch(rIdx, mIdx, player);
-              });
-            }
+            if (isWin) slot.appendChild(makeEl("span", "", "ADV"));
             box.appendChild(slot);
           });
-
           col.appendChild(box);
         });
 
@@ -1012,192 +755,38 @@
       bracketWrap.appendChild(board);
     }
 
-    function render() {
-      saveState();
-      updateSelects();
+    function renderAll() {
       renderStats();
       renderLeaderboard();
       renderHistory();
-      renderTourneyChecklist();
       renderBracket();
-      undoBtn.disabled = state.snapshots.length === 0;
     }
 
-    addPlayerForm.addEventListener("submit", function (e) {
-      e.preventDefault();
-      const name = playerNameInput.value.trim();
-      if (!name) return;
+    fetch("data.json?v=" + Date.now())
+      .then(function (res) {
+        if (!res.ok) throw new Error("Missing data.json");
+        return res.json();
+      })
+      .then(function (data) {
+        state.players = Array.isArray(data.players) ? data.players : new Array();
+        state.matches = Array.isArray(data.matches) ? data.matches : new Array();
+        state.tournament = data.tournament || null;
+        state.exportedAt = data.exportedAt || null;
 
-      if (state.players.some(function (p) { return p.name.toLowerCase() === name.toLowerCase(); })) {
-        alert("That runner callsign is already registered.");
-        return;
-      }
-
-      pushSnapshot();
-      state.players.push({
-        id: String(Date.now() + Math.random()),
-        name: name,
-        elo: START_ELO,
-        wins: 0,
-        losses: 0,
-        streak: 0
+        if (state.exportedAt) {
+          const dt = new Date(state.exportedAt).toLocaleString(undefined, {
+            month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"
+          });
+          lastUpdatedLabel.textContent = "FEED SYNCED: " + dt;
+        } else {
+          lastUpdatedLabel.textContent = "FEED SYNCED: ONLINE";
+        }
+        renderAll();
+      })
+      .catch(function () {
+        lastUpdatedLabel.textContent = "AWAITING DATA.JSON UPLOAD";
+        renderAll();
       });
-
-      playerNameInput.value = "";
-      render();
-    });
-
-    winnerSelect.addEventListener("change", updatePreview);
-    loserSelect.addEventListener("change", updatePreview);
-
-    matchForm.addEventListener("submit", function (e) {
-      e.preventDefault();
-      if (!winnerSelect.value || !loserSelect.value || winnerSelect.value === loserSelect.value) return;
-      pushSnapshot();
-      recordMatchResult(winnerSelect.value, loserSelect.value);
-      render();
-    });
-
-    createTourneyBtn.addEventListener("click", function () {
-      const selected = new Array();
-      tourneyPlayerChecklist.querySelectorAll("input:checked").forEach(function (cb) {
-        const p = getPlayer(cb.value);
-        if (p) selected.push({ id: p.id, name: p.name, elo: p.elo });
-      });
-
-      if (selected.length < 2) {
-        alert("Select at least 2 runners for a tournament.");
-        return;
-      }
-
-      if (seedModeSelect.value === "random") {
-        for (let i = selected.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          const tmp = selected[i];
-          selected[i] = selected[j];
-          selected[j] = tmp;
-        }
-      } else {
-        selected.sort(function (a, b) { return b.elo - a.elo; });
-      }
-
-      let size = 2;
-      while (size < selected.length) size *= 2;
-
-      const slots = selected.slice();
-      while (slots.length < size) slots.push(null);
-
-      const round1 = new Array();
-      for (let i = 0; i < size / 2; i++) {
-        const p1 = slots[i];
-        const p2 = slots[size - 1 - i];
-        const m = { p1: p1, p2: p2, winner: null };
-        if (p1 && !p2) m.winner = p1;
-        if (p2 && !p1) m.winner = p2;
-        round1.push(m);
-      }
-
-      const rounds = [round1];
-      let prevCount = round1.length;
-      while (prevCount > 1) {
-        const nextRound = new Array();
-        for (let i = 0; i < prevCount / 2; i++) {
-          nextRound.push({ p1: null, p2: null, winner: null });
-        }
-        rounds.push(nextRound);
-        prevCount = nextRound.length;
-      }
-
-      // Auto-advance first-round byes
-      for (let i = 0; i < round1.length; i++) {
-        if (round1[i].winner && rounds.length > 1) {
-          const nextMatch = rounds[1][Math.floor(i / 2)];
-          if (i % 2 === 0) nextMatch.p1 = round1[i].winner;
-          else nextMatch.p2 = round1[i].winner;
-        }
-      }
-
-      pushSnapshot();
-      state.tournament = {
-        name: tourneyNameInput.value.trim() || "Tau Ceti Elimination",
-        affectsElo: tourneyAffectsElo.checked,
-        rounds: rounds
-      };
-      render();
-    });
-
-    clearTourneyBtn.addEventListener("click", function () {
-      if (!confirm("Clear the active tournament bracket?")) return;
-      pushSnapshot();
-      state.tournament = null;
-      render();
-    });
-
-    undoBtn.addEventListener("click", function () {
-      const prev = state.snapshots.pop();
-      if (!prev) return;
-      const restored = JSON.parse(prev);
-      state.players = restored.players;
-      state.matches = restored.matches;
-      state.tournament = restored.tournament || null;
-      render();
-    });
-
-    resetBtn.addEventListener("click", function () {
-      if (!confirm("Reset all runners, Elo ratings, matches, and brackets?")) return;
-      state = createEmptyState();
-      render();
-    });
-
-    exportBtn.addEventListener("click", function () {
-      const payload = {
-        players: state.players,
-        matches: state.matches,
-        tournament: state.tournament,
-        exportedAt: new Date().toISOString()
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      const dateStr = new Date().toISOString().slice(0, 10);
-      a.href = url;
-      a.download = "1v1-elo-save-" + dateStr + ".json";
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    });
-
-    importBtn.addEventListener("click", function () {
-      importFileInput.click();
-    });
-
-    importFileInput.addEventListener("change", function (e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function (evt) {
-        try {
-          const parsed = JSON.parse(evt.target.result);
-          if (!parsed || !Array.isArray(parsed.players) || !Array.isArray(parsed.matches)) {
-            alert("Invalid save file format.");
-            return;
-          }
-          pushSnapshot();
-          state.players = parsed.players;
-          state.matches = parsed.matches;
-          state.tournament = parsed.tournament || null;
-          render();
-          alert("Save file imported successfully.");
-        } catch (err) {
-          alert("Could not read save file.");
-        }
-      };
-      reader.readAsText(file);
-      importFileInput.value = "";
-    });
-
-    render();
   </script>
 </body>
 </html>
