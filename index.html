@@ -3,34 +3,86 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>1v1 Elo Ladder — Public Standings</title>
+  <title>TAU CETI IV // Admin Command Console</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-2: #0b1220;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --win: #22c55e;
-      --loss: #ef4444;
-      --border: #334155;
-      --gold: #facc15;
+      --bg: #07080b;
+      --panel: rgba(13, 16, 23, 0.86);
+      --panel-solid: #0d1017;
+      --panel-2: rgba(8, 10, 15, 0.92);
+      --text: #f3f5f8;
+      --muted: #8b95a5;
+      --volt: #dcff00;
+      --cyan: #00e5ff;
+      --crimson: #ff2a55;
+      --amber: #ffae00;
+      --silver: #cbd5e1;
+      --win: #dcff00;
+      --loss: #ff2a55;
+      --border: rgba(220, 255, 0, 0.22);
+      --border-dim: rgba(255, 255, 255, 0.1);
     }
 
     * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
+      font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background-color: var(--bg);
       color: var(--text);
-      padding: 24px 16px 48px;
+      min-height: 100vh;
+      padding: 28px 16px 56px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Optional user-provided bg.jpg + Marathon Cyber-Brutalist HUD layers */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background-image:
+        linear-gradient(180deg, rgba(7, 8, 11, 0.78) 0%, rgba(7, 8, 11, 0.92) 100%),
+        radial-gradient(circle at 82% 18%, rgba(220, 255, 0, 0.14), transparent 36%),
+        radial-gradient(circle at 15% 80%, rgba(0, 229, 255, 0.10), transparent 40%),
+        url('bg.jpg');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(220, 255, 0, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(220, 255, 0, 0.04) 1px, transparent 1px),
+        radial-gradient(circle at 85% 15%, transparent 140px, rgba(220, 255, 0, 0.07) 141px, transparent 142px),
+        radial-gradient(circle at 85% 15%, transparent 220px, rgba(0, 229, 255, 0.06) 221px, transparent 222px);
+      background-size: 48px 48px, 48px 48px, 100% 100%, 100% 100%;
     }
 
     .container {
-      max-width: 1020px;
+      max-width: 1040px;
       margin: 0 auto;
+    }
+
+    .hud-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--volt);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      margin-bottom: 18px;
     }
 
     header {
@@ -38,341 +90,603 @@
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      margin-bottom: 20px;
+      gap: 14px;
+      margin-bottom: 22px;
     }
 
     h1 {
       margin: 0;
-      font-size: 1.75rem;
+      font-size: 1.9rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
       display: flex;
       align-items: center;
       gap: 10px;
     }
 
-    .badge-readonly {
-      font-size: 0.75rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      background: rgba(56, 189, 248, 0.15);
-      color: var(--accent);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      padding: 4px 10px;
-      border-radius: 999px;
+    .logo-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border: 2px solid var(--volt);
+      border-radius: 50%;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .logo-mark::after {
+      content: "";
+      width: 10px;
+      height: 10px;
+      background: var(--volt);
+      border-radius: 50%;
     }
 
     .subtitle {
       color: var(--muted);
-      font-size: 0.9rem;
-      margin-top: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+      letter-spacing: 0.06em;
+      margin-top: 5px;
+      text-transform: uppercase;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      background: var(--volt);
+      color: #07080b;
+      border: 1px solid var(--volt);
+      border-radius: 4px;
+      padding: 9px 14px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      filter: brightness(1.08);
+      box-shadow: 0 0 14px rgba(220, 255, 0, 0.35);
+    }
+
+    button:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    button.secondary {
+      background: rgba(13, 16, 23, 0.9);
+      color: var(--text);
+      border: 1px solid var(--border-dim);
+    }
+
+    button.secondary:hover:not(:disabled) {
+      border-color: var(--volt);
+      color: var(--volt);
+      box-shadow: none;
+    }
+
+    button.danger {
+      background: rgba(255, 42, 85, 0.14);
+      color: #ff6b88;
+      border: 1px solid rgba(255, 42, 85, 0.45);
+    }
+
+    button.danger:hover:not(:disabled) {
+      background: rgba(255, 42, 85, 0.25);
+      box-shadow: none;
     }
 
     .tabs {
       display: flex;
       gap: 8px;
       margin-bottom: 20px;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid var(--border-dim);
       padding-bottom: 12px;
       flex-wrap: wrap;
     }
 
     .tab-btn {
-      background: var(--card);
+      background: rgba(13, 16, 23, 0.75);
       color: var(--muted);
-      border: 1px solid var(--border);
-      border-radius: 8px;
+      border: 1px solid var(--border-dim);
       padding: 9px 16px;
-      font-weight: 600;
-      font-size: 0.92rem;
-      cursor: pointer;
+      font-size: 0.82rem;
     }
 
     .tab-btn.active {
-      background: var(--accent);
-      color: #082f49;
-      border-color: var(--accent);
+      background: var(--volt);
+      color: #07080b;
+      border-color: var(--volt);
     }
 
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
-    .stats-grid {
+    .grid-2 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px;
-      margin-bottom: 20px;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
     }
 
-    .stat-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 780px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .card {
+      background: var(--panel);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-dim);
+      border-top: 2px solid var(--border);
+      border-radius: 6px;
+      padding: 18px;
+      position: relative;
+    }
+
+    .card::after {
+      content: "";
+      position: absolute;
+      bottom: 6px;
+      right: 6px;
+      width: 8px;
+      height: 8px;
+      border-right: 1.5px solid var(--volt);
+      border-bottom: 1.5px solid var(--volt);
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 0.95rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--volt);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .stat-box {
+      background: var(--panel);
+      border: 1px solid var(--border-dim);
+      border-left: 3px solid var(--volt);
+      border-radius: 4px;
+      padding: 12px 14px;
     }
 
     .stat-label {
-      color: var(--muted);
-      font-size: 0.78rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.72rem;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
-      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--muted);
     }
 
     .stat-value {
-      font-size: 1.4rem;
-      font-weight: 700;
+      font-size: 1.35rem;
+      font-weight: 800;
       margin-top: 4px;
       color: var(--text);
     }
 
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px;
-      margin-bottom: 16px;
-    }
-
-    .card-header {
+    .row {
       display: flex;
+      gap: 8px;
       flex-wrap: wrap;
-      justify-content: space-between;
       align-items: center;
-      gap: 10px;
-      margin-bottom: 14px;
     }
 
-    .card h2 {
-      margin: 0;
-      font-size: 1.12rem;
-    }
-
-    input.search-input {
-      background: var(--card-2);
+    input[type="text"], select {
+      background: var(--panel-2);
       color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 0.9rem;
-      min-width: 220px;
+      border: 1px solid var(--border-dim);
+      border-radius: 4px;
+      padding: 9px 12px;
+      font-size: 0.92rem;
+      flex: 1;
+      min-width: 130px;
     }
 
-    .table-wrap {
-      overflow-x: auto;
+    input[type="text"]:focus, select:focus {
+      outline: none;
+      border-color: var(--volt);
     }
 
+    .preview {
+      margin-top: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+      color: var(--muted);
+      min-height: 20px;
+    }
+
+    .pos { color: var(--volt); font-weight: 700; }
+    .neg { color: var(--crimson); font-weight: 700; }
+    .muted { color: var(--muted); }
+    .empty { color: var(--muted); font-size: 0.9rem; padding: 10px 0; }
+
+    /* Standings layout */
     .lb-header, .lb-row {
       display: grid;
-      grid-template-columns: 56px 1.6fr 130px 80px 100px 70px 75px 75px;
+      grid-template-columns: 56px 1.5fr 1.25fr 78px 100px 72px 72px;
       align-items: center;
       padding: 11px 10px;
-      border-bottom: 1px solid var(--border);
-      font-size: 0.92rem;
-      min-width: 720px;
+      border-bottom: 1px solid var(--border-dim);
+      font-size: 0.9rem;
+      gap: 6px;
+    }
+
+    @media (max-width: 780px) {
+      .lb-header, .lb-row {
+        grid-template-columns: 44px 1.3fr 1.1fr 68px 80px;
+      }
+      .hide-mobile { display: none; }
     }
 
     .lb-header {
       color: var(--muted);
-      font-weight: 600;
-      font-size: 0.78rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 700;
+      font-size: 0.74rem;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.08em;
+      background: rgba(0, 0, 0, 0.35);
     }
 
     .lb-row:hover {
-      background: rgba(255, 255, 255, 0.02);
+      background: rgba(220, 255, 0, 0.04);
+    }
+
+    .elo-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 800;
+      color: var(--volt);
     }
 
     .tier-badge {
       display: inline-block;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 0.76rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.7rem;
       font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 3px 7px;
+      border-radius: 3px;
+      text-transform: uppercase;
+      border: 1px solid currentColor;
+      background: rgba(0, 0, 0, 0.45);
     }
 
-    .tier-gm { background: rgba(244, 63, 94, 0.2); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.4); }
-    .tier-diamond { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
-    .tier-plat { background: rgba(45, 212, 191, 0.2); color: #5eead4; border: 1px solid rgba(45, 212, 191, 0.4); }
-    .tier-gold { background: rgba(250, 204, 21, 0.2); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.4); }
-    .tier-silver { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.4); }
-    .tier-bronze { background: rgba(217, 119, 6, 0.2); color: #fcd34d; border: 1px solid rgba(217, 119, 6, 0.4); }
+    .tier-apex { color: #dcff00; box-shadow: 0 0 8px rgba(220, 255, 0, 0.25); }
+    .tier-mida { color: #ff2a55; }
+    .tier-traxus { color: #ffae00; }
+    .tier-cyac { color: #00e5ff; }
+    .tier-uesc { color: #cbd5e1; }
+    .tier-stray { color: #7c8798; }
 
-    .elo-badge {
-      font-weight: 700;
-      color: var(--accent);
+    .tier-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-dim);
+      font-size: 0.75rem;
+      color: var(--muted);
+      align-items: center;
     }
-
-    .pos { color: var(--win); font-weight: 600; }
-    .neg { color: var(--loss); font-weight: 600; }
-    .muted { color: var(--muted); }
-    .empty { color: var(--muted); font-size: 0.92rem; padding: 12px 0; }
 
     .history-list {
       display: flex;
       flex-direction: column;
       gap: 8px;
+      max-height: 360px;
+      overflow-y: auto;
     }
 
     .history-item {
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 11px 14px;
-      font-size: 0.9rem;
+      background: var(--panel-2);
+      border: 1px solid var(--border-dim);
+      border-left: 2px solid var(--cyan);
+      border-radius: 4px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      flex-wrap: wrap;
+    }
+
+    /* Tournament Bracket */
+    .player-checklist {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .check-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border-dim);
+      padding: 8px 10px;
+      border-radius: 4px;
+      font-size: 0.86rem;
+      cursor: pointer;
     }
 
     .bracket-wrap {
       display: flex;
-      gap: 24px;
+      gap: 20px;
       overflow-x: auto;
-      padding-bottom: 12px;
+      padding: 10px 2px;
     }
 
-    .bracket-round {
-      min-width: 230px;
+    .round-col {
+      min-width: 220px;
       display: flex;
       flex-direction: column;
+      justify-content: space-around;
       gap: 14px;
     }
 
     .round-title {
-      font-size: 0.82rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.76rem;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
-      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      margin-bottom: 6px;
     }
 
     .match-box {
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border-dim);
+      border-radius: 4px;
       overflow: hidden;
     }
 
-    .match-slot {
-      padding: 9px 12px;
+    .seed-slot {
+      padding: 9px 11px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.88rem;
-      border-bottom: 1px solid var(--border);
+      font-size: 0.86rem;
+      border-bottom: 1px solid var(--border-dim);
     }
 
-    .match-slot:last-child { border-bottom: none; }
-    .match-slot.winner {
-      background: rgba(34, 197, 94, 0.12);
-      color: #86efac;
+    .seed-slot:last-child { border-bottom: none; }
+
+    .seed-slot.clickable { cursor: pointer; }
+    .seed-slot.clickable:hover {
+      background: rgba(220, 255, 0, 0.14);
+      color: var(--volt);
+    }
+
+    .seed-slot.winner {
+      background: rgba(220, 255, 0, 0.12);
+      color: var(--volt);
       font-weight: 700;
     }
 
-    .champion-banner {
-      background: rgba(250, 204, 21, 0.14);
-      border: 1px solid rgba(250, 204, 21, 0.4);
-      color: #fde047;
+    .champ-banner {
+      background: rgba(220, 255, 0, 0.12);
+      border: 1px solid var(--volt);
+      color: var(--volt);
       padding: 12px 16px;
-      border-radius: 10px;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-weight: 700;
-      margin-bottom: 16px;
+      letter-spacing: 0.06em;
+      margin-bottom: 14px;
+      text-transform: uppercase;
     }
-
-    .notice-box {
-      background: rgba(56, 189, 248, 0.1);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      color: #bae6fd;
-      padding: 12px 16px;
-      border-radius: 10px;
-      font-size: 0.88rem;
-      margin-bottom: 18px;
-      line-height: 1.45;
-    }
-  </style>
+</style>
 </head>
 <body>
   <div class="container">
+    <div class="hud-topbar">
+      <span>UESC // ADMIN COMMAND TERMINAL</span>
+      <span>LOCAL STORAGE + JSON SYNC</span>
+    </div>
+
     <header>
       <div>
-        <h1>1v1 Elo Ladder <span class="badge-readonly">View Only</span></h1>
-        <div id="lastUpdated" class="subtitle">Loading ladder standings...</div>
+        <h1><span class="logo-mark"></span>1v1 Runner Ladder</h1>
+        <div class="subtitle">Base Rating: 1200 · K-Factor: 32 · Admin Control</div>
+      </div>
+      <div class="actions">
+        <button id="exportBtn" class="secondary" type="button">Export Save</button>
+        <button id="importBtn" class="secondary" type="button">Import Save</button>
+        <input id="importFileInput" type="file" accept=".json,application/json" style="display:none;" />
+        <button id="undoBtn" class="secondary" type="button" disabled>Undo Last</button>
+        <button id="resetBtn" class="danger" type="button">Reset All</button>
       </div>
     </header>
 
-    <div id="statusNotice" class="notice-box" style="display:none;"></div>
+    <nav class="tabs">
+      <button class="tab-btn active" type="button" data-tab="matches">Matches &amp; Runners</button>
+      <button class="tab-btn" type="button" data-tab="standings">Rank Standings</button>
+      <button class="tab-btn" type="button" data-tab="tournaments">Tournaments</button>
+    </nav>
 
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="standingsTab">Rank Standings</button>
-      <button class="tab-btn" data-tab="matchesTab">Recent Matches</button>
-      <button class="tab-btn" data-tab="tournamentTab">Tournament Bracket</button>
-    </div>
-
-    <div id="standingsTab" class="tab-panel active">
-      <div class="stats-grid" id="statsGrid"></div>
-      <section class="card">
-        <div class="card-header">
-          <h2>Leaderboard</h2>
-          <input id="searchInput" class="search-input" type="text" placeholder="Search player name..." />
+    <!-- TAB 1: MATCHES & PLAYERS -->
+    <section id="tab-matches" class="tab-panel active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Register Runner</h2>
+          <form id="addPlayerForm" class="row">
+            <input id="playerNameInput" type="text" placeholder="Runner callsign..." maxlength="30" required />
+            <button type="submit">Add</button>
+          </form>
         </div>
-        <div class="table-wrap" id="leaderboardWrap"></div>
-      </section>
-    </div>
 
-    <div id="matchesTab" class="tab-panel">
-      <section class="card">
-        <div class="card-header">
-          <h2>Match History</h2>
+        <div class="card">
+          <h2>Log 1v1 Engagement</h2>
+          <form id="matchForm">
+            <div class="row">
+              <select id="winnerSelect" aria-label="Winner"></select>
+              <span class="muted">eliminated</span>
+              <select id="loserSelect" aria-label="Loser"></select>
+              <button type="submit" id="recordMatchBtn">Log Result</button>
+            </div>
+            <div id="matchPreview" class="preview">Register at least 2 runners to log a match.</div>
+          </form>
         </div>
+      </div>
+
+      <div class="card">
+        <h2>Recent Combat Log</h2>
         <div id="historyList" class="history-list"></div>
-      </section>
-    </div>
+      </div>
+    </section>
 
-    <div id="tournamentTab" class="tab-panel">
-      <section class="card">
-        <div class="card-header">
-          <h2 id="tournamentTitle">Tournament Bracket</h2>
+    <!-- TAB 2: RANK STANDINGS -->
+    <section id="tab-standings" class="tab-panel">
+      <div class="stats-grid" id="statsGrid"></div>
+      <div class="card">
+        <h2>Full Classification Standings</h2>
+        <div id="leaderboardWrap"></div>
+        <div class="tier-legend">
+          <span>CLASSIFICATIONS:</span>
+          <span class="tier-badge tier-apex">APEX // DURANDAL (1450+)</span>
+          <span class="tier-badge tier-mida">VANGUARD // MIDA (1350+)</span>
+          <span class="tier-badge tier-traxus">OPERATIVE // TRAXUS (1250+)</span>
+          <span class="tier-badge tier-cyac">RUNNER // CYAC (1150+)</span>
+          <span class="tier-badge tier-uesc">RECRUIT // UESC (1050+)</span>
+          <span class="tier-badge tier-stray">STRAY // SHELL (&lt;1050)</span>
         </div>
-        <div id="tournamentWrap"></div>
-      </section>
-    </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TOURNAMENTS -->
+    <section id="tab-tournaments" class="tab-panel">
+      <div class="card" style="margin-bottom: 18px;">
+        <h2>Initialize Elimination Bracket</h2>
+        <div class="row" style="margin-bottom: 10px;">
+          <input id="tourneyNameInput" type="text" placeholder="Operation name (e.g. Tau Ceti Cup #1)" />
+          <select id="seedModeSelect" style="max-width: 210px;">
+            <option value="elo">Seed by Highest Elo</option>
+            <option value="random">Random Seeding</option>
+          </select>
+          <label class="check-pill" style="flex:0 0 auto;">
+            <input id="tourneyAffectsElo" type="checkbox" checked />
+            <span>Update Ladder Elo</span>
+          </label>
+          <button id="createTourneyBtn" type="button">Generate Bracket</button>
+        </div>
+        <div class="muted" style="font-size:0.82rem;">Select participating runners (minimum 2):</div>
+        <div id="tourneyPlayerChecklist" class="player-checklist"></div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+          <h2 style="margin:0;">Active Bracket</h2>
+          <button id="clearTourneyBtn" class="danger" type="button" style="display:none;">Clear Bracket</button>
+        </div>
+        <div id="bracketWrap"></div>
+      </div>
+    </section>
   </div>
 
   <script>
-    let ladderData = {
-      players: new Array(),
-      matches: new Array(),
-      tournament: null,
-      exportedAt: null
-    };
+    const STORAGE_KEY = "elo_1v1_ladder_marathon_v1";
+    const LEGACY_KEYS = ["elo_1v1_ladder_v2", "elo_1v1_ladder_v1"];
+    const START_ELO = 1200;
+    const K_FACTOR = 32;
 
-    const tabs = document.querySelectorAll(".tab-btn");
-    const panels = document.querySelectorAll(".tab-panel");
-    const statsGrid = document.getElementById("statsGrid");
+    let state = loadState();
+
+    const addPlayerForm = document.getElementById("addPlayerForm");
+    const playerNameInput = document.getElementById("playerNameInput");
+    const matchForm = document.getElementById("matchForm");
+    const winnerSelect = document.getElementById("winnerSelect");
+    const loserSelect = document.getElementById("loserSelect");
+    const matchPreview = document.getElementById("matchPreview");
+    const recordMatchBtn = document.getElementById("recordMatchBtn");
     const leaderboardWrap = document.getElementById("leaderboardWrap");
+    const statsGrid = document.getElementById("statsGrid");
     const historyList = document.getElementById("historyList");
-    const tournamentWrap = document.getElementById("tournamentWrap");
-    const tournamentTitle = document.getElementById("tournamentTitle");
-    const searchInput = document.getElementById("searchInput");
-    const lastUpdated = document.getElementById("lastUpdated");
-    const statusNotice = document.getElementById("statusNotice");
+    const undoBtn = document.getElementById("undoBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const exportBtn = document.getElementById("exportBtn");
+    const importBtn = document.getElementById("importBtn");
+    const importFileInput = document.getElementById("importFileInput");
 
-    tabs.forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        tabs.forEach(function (b) { b.classList.remove("active"); });
-        panels.forEach(function (p) { p.classList.remove("active"); });
-        btn.classList.add("active");
-        document.getElementById(btn.getAttribute("data-tab")).classList.add("active");
-      });
-    });
+    const tourneyNameInput = document.getElementById("tourneyNameInput");
+    const seedModeSelect = document.getElementById("seedModeSelect");
+    const tourneyAffectsElo = document.getElementById("tourneyAffectsElo");
+    const createTourneyBtn = document.getElementById("createTourneyBtn");
+    const clearTourneyBtn = document.getElementById("clearTourneyBtn");
+    const tourneyPlayerChecklist = document.getElementById("tourneyPlayerChecklist");
+    const bracketWrap = document.getElementById("bracketWrap");
 
-    searchInput.addEventListener("input", function () {
-      renderLeaderboard();
-    });
+    function createEmptyState() {
+      return {
+        players: new Array(),
+        matches: new Array(),
+        tournament: null,
+        snapshots: new Array()
+      };
+    }
+
+    function loadState() {
+      try {
+        let raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          for (let i = 0; i < LEGACY_KEYS.length; i++) {
+            const legacy = localStorage.getItem(LEGACY_KEYS[i]);
+            if (legacy) { raw = legacy; break; }
+          }
+        }
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.players) && Array.isArray(parsed.matches)) {
+            return {
+              players: parsed.players,
+              matches: parsed.matches,
+              tournament: parsed.tournament || null,
+              snapshots: Array.isArray(parsed.snapshots) ? parsed.snapshots : new Array()
+            };
+          }
+        }
+      } catch (err) {}
+      return createEmptyState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {}
+    }
+
+    function pushSnapshot() {
+      state.snapshots.push(JSON.stringify({
+        players: state.players,
+        matches: state.matches,
+        tournament: state.tournament
+      }));
+      if (state.snapshots.length > 40) state.snapshots.shift();
+    }
 
     function makeEl(tag, className, text) {
       const el = document.createElement(tag);
@@ -381,75 +695,165 @@
       return el;
     }
 
-    function getTier(elo) {
-      if (elo >= 1600) return { label: "Grandmaster", cls: "tier-gm" };
-      if (elo >= 1450) return { label: "Diamond", cls: "tier-diamond" };
-      if (elo >= 1325) return { label: "Platinum", cls: "tier-plat" };
-      if (elo >= 1225) return { label: "Gold", cls: "tier-gold" };
-      if (elo >= 1125) return { label: "Silver", cls: "tier-silver" };
-      return { label: "Bronze", cls: "tier-bronze" };
+    
+    function getMarathonTier(elo) {
+      if (elo >= 1450) return { label: "APEX // DURANDAL", cls: "tier-apex" };
+      if (elo >= 1350) return { label: "VANGUARD // MIDA", cls: "tier-mida" };
+      if (elo >= 1250) return { label: "OPERATIVE // TRAXUS", cls: "tier-traxus" };
+      if (elo >= 1150) return { label: "RUNNER // CYAC", cls: "tier-cyac" };
+      if (elo >= 1050) return { label: "RECRUIT // UESC", cls: "tier-uesc" };
+      return { label: "STRAY // SHELL", cls: "tier-stray" };
+    }
+
+
+    document.querySelectorAll(".tab-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        document.querySelectorAll(".tab-btn").forEach(function (b) { b.classList.remove("active"); });
+        document.querySelectorAll(".tab-panel").forEach(function (p) { p.classList.remove("active"); });
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.getAttribute("data-tab")).classList.add("active");
+      });
+    });
+
+    function expectedScore(ratingA, ratingB) {
+      return 1 / (1 + Math.pow(10, (ratingB - ratingA) / 400));
+    }
+
+    function calcEloDelta(winnerElo, loserElo) {
+      const expWin = expectedScore(winnerElo, loserElo);
+      const expLoss = expectedScore(loserElo, winnerElo);
+      const gain = Math.round(K_FACTOR * (1 - expWin));
+      const loss = Math.round(K_FACTOR * (0 - expLoss));
+      return {
+        gain: Math.max(1, gain),
+        loss: Math.min(-1, loss)
+      };
+    }
+
+    function getPlayer(id) {
+      return state.players.find(function (p) { return p.id === id; });
+    }
+
+    function recordMatchResult(winnerId, loserId) {
+      const winner = getPlayer(winnerId);
+      const loser = getPlayer(loserId);
+      if (!winner || !loser || winner.id === loser.id) return;
+
+      const delta = calcEloDelta(winner.elo, loser.elo);
+      winner.elo += delta.gain;
+      winner.wins += 1;
+      winner.streak = winner.streak > 0 ? winner.streak + 1 : 1;
+
+      loser.elo += delta.loss;
+      loser.losses += 1;
+      loser.streak = loser.streak < 0 ? loser.streak - 1 : -1;
+
+      state.matches.unshift({
+        id: String(Date.now() + Math.random()),
+        winnerName: winner.name,
+        loserName: loser.name,
+        gain: delta.gain,
+        loss: delta.loss,
+        timestamp: Date.now()
+      });
+    }
+
+    function updateSelects() {
+      const prevWinner = winnerSelect.value;
+      const prevLoser = loserSelect.value;
+
+      const sorted = state.players.slice().sort(function (a, b) {
+        return a.name.localeCompare(b.name);
+      });
+
+      winnerSelect.innerHTML = "";
+      loserSelect.innerHTML = "";
+
+      sorted.forEach(function (p) {
+        const label = p.name + " (" + p.elo + ")";
+        winnerSelect.add(new Option(label, p.id));
+        loserSelect.add(new Option(label, p.id));
+      });
+
+      if (sorted.some(function (p) { return p.id === prevWinner; })) winnerSelect.value = prevWinner;
+      if (sorted.some(function (p) { return p.id === prevLoser; })) loserSelect.value = prevLoser;
+
+      if (winnerSelect.value === loserSelect.value && sorted.length >= 2) {
+        const alt = sorted.find(function (p) { return p.id !== winnerSelect.value; });
+        if (alt) loserSelect.value = alt.id;
+      }
+
+      updatePreview();
+    }
+
+    function updatePreview() {
+      const winner = getPlayer(winnerSelect.value);
+      const loser = getPlayer(loserSelect.value);
+      matchPreview.innerHTML = "";
+
+      if (!winner || !loser || winner.id === loser.id) {
+        recordMatchBtn.disabled = true;
+        matchPreview.textContent =
+          state.players.length < 2
+            ? "Register at least 2 runners to log a match."
+            : "Select two distinct runners.";
+        return;
+      }
+
+      recordMatchBtn.disabled = false;
+      const delta = calcEloDelta(winner.elo, loser.elo);
+      matchPreview.appendChild(document.createTextNode(winner.name + " "));
+      matchPreview.appendChild(makeEl("span", "pos", "+" + delta.gain));
+      matchPreview.appendChild(document.createTextNode(" (" + (winner.elo + delta.gain) + ") · " + loser.name + " "));
+      matchPreview.appendChild(makeEl("span", "neg", String(delta.loss)));
+      matchPreview.appendChild(document.createTextNode(" (" + (loser.elo + delta.loss) + ")"));
     }
 
     function renderStats() {
       statsGrid.innerHTML = "";
-      const players = ladderData.players || new Array();
-      const matches = ladderData.matches || new Array();
-
-      const ranked = players.slice().sort(function (a, b) {
-        if (b.elo !== a.elo) return b.elo - a.elo;
-        return b.wins - a.wins;
+      const ranked = state.players.slice().sort(function (a, b) {
+        return b.elo - a.elo || b.wins - a.wins;
       });
+      const leader = ranked.length > 0 ? ranked[0].name + " (" + ranked[0].elo + ")" : "N/A";
+      const avgElo = state.players.length > 0
+        ? Math.round(state.players.reduce(function (sum, p) { return sum + p.elo; }, 0) / state.players.length)
+        : START_ELO;
 
-      const leaderText = ranked.length > 0 ? ranked[0].name + " (" + ranked[0].elo + ")" : "—";
-      const avgElo = players.length > 0
-        ? Math.round(players.reduce(function (sum, p) { return sum + p.elo; }, 0) / players.length)
-        : 1200;
-
-      const items = [
-        { label: "Total Players", val: String(players.length) },
-        { label: "Matches Played", val: String(matches.length) },
-        { label: "#1 Leader", val: leaderText },
-        { label: "Average Elo", val: String(avgElo) }
-      ];
-
-      items.forEach(function (item) {
-        const card = makeEl("div", "stat-card");
-        card.appendChild(makeEl("div", "stat-label", item.label));
-        card.appendChild(makeEl("div", "stat-value", item.val));
-        statsGrid.appendChild(card);
+      [
+        { label: "Active Runners", val: String(state.players.length) },
+        { label: "Logged Engagements", val: String(state.matches.length) },
+        { label: "Apex Leader", val: leader },
+        { label: "Mean Rating", val: String(avgElo) }
+      ].forEach(function (item) {
+        const box = makeEl("div", "stat-box");
+        box.appendChild(makeEl("div", "stat-label", item.label));
+        box.appendChild(makeEl("div", "stat-value", item.val));
+        statsGrid.appendChild(box);
       });
     }
 
     function renderLeaderboard() {
       leaderboardWrap.innerHTML = "";
-      const players = ladderData.players || new Array();
-      const query = searchInput.value.trim().toLowerCase();
-
-      if (players.length === 0) {
-        leaderboardWrap.appendChild(makeEl("div", "empty", "No player standings loaded yet."));
+      if (state.players.length === 0) {
+        leaderboardWrap.appendChild(makeEl("div", "empty", "No runners registered yet."));
         return;
       }
 
-      const ranked = players.slice().sort(function (a, b) {
+      const header = makeEl("div", "lb-header");
+      ["Rank", "Runner", "Classification", "Elo", "Record", "Win %", "Streak"].forEach(function (col, i) {
+        header.appendChild(makeEl("div", i >= 5 ? "hide-mobile" : "", col));
+      });
+      leaderboardWrap.appendChild(header);
+
+      const ranked = state.players.slice().sort(function (a, b) {
         if (b.elo !== a.elo) return b.elo - a.elo;
         return b.wins - a.wins || a.name.localeCompare(b.name);
       });
 
-      const header = makeEl("div", "lb-header");
-      ["Rank", "Player", "Tier", "Elo", "Record", "Games", "Win %", "Streak"].forEach(function (col) {
-        header.appendChild(makeEl("div", "", col));
-      });
-      leaderboardWrap.appendChild(header);
-
-      let shownCount = 0;
-
       ranked.forEach(function (p, idx) {
-        if (query && p.name.toLowerCase().indexOf(query) === -1) return;
-        shownCount += 1;
-
         const total = p.wins + p.losses;
         const winRate = total > 0 ? Math.round((p.wins / total) * 100) + "%" : "0%";
-        const tier = getTier(p.elo);
+        const tier = getMarathonTier(p.elo);
 
         const row = makeEl("div", "lb-row");
         row.appendChild(makeEl("div", "", "#" + (idx + 1)));
@@ -464,143 +868,336 @@
 
         row.appendChild(makeEl("div", "elo-badge", String(p.elo)));
         row.appendChild(makeEl("div", "", p.wins + "W - " + p.losses + "L"));
-        row.appendChild(makeEl("div", "", String(total)));
-        row.appendChild(makeEl("div", "", winRate));
+        row.appendChild(makeEl("div", "hide-mobile", winRate));
 
         if (p.streak > 0) {
-          row.appendChild(makeEl("div", "pos", p.streak + "W"));
+          row.appendChild(makeEl("div", "pos hide-mobile", p.streak + "W"));
         } else if (p.streak < 0) {
-          row.appendChild(makeEl("div", "neg", Math.abs(p.streak) + "L"));
+          row.appendChild(makeEl("div", "neg hide-mobile", Math.abs(p.streak) + "L"));
         } else {
-          row.appendChild(makeEl("div", "muted", "—"));
+          row.appendChild(makeEl("div", "muted hide-mobile", "-"));
         }
 
         leaderboardWrap.appendChild(row);
       });
-
-      if (shownCount === 0) {
-        leaderboardWrap.appendChild(makeEl("div", "empty", "No players match that search."));
-      }
     }
 
     function renderHistory() {
       historyList.innerHTML = "";
-      const matches = ladderData.matches || new Array();
-
-      if (matches.length === 0) {
-        historyList.appendChild(makeEl("div", "empty", "No matches recorded yet."));
+      if (state.matches.length === 0) {
+        historyList.appendChild(makeEl("div", "empty", "No engagements recorded yet."));
         return;
       }
 
-      matches.forEach(function (m) {
-        const dt = m.timestamp ? new Date(m.timestamp).toLocaleString(undefined, {
-          month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"
-        }) : "";
-
+      state.matches.slice(0, 40).forEach(function (m) {
+        const time = new Date(m.timestamp).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
         const item = makeEl("div", "history-item");
+
         const left = makeEl("div");
         left.appendChild(makeEl("strong", "", m.winnerName));
         left.appendChild(document.createTextNode(" "));
         left.appendChild(makeEl("span", "pos", "(+" + m.gain + ")"));
-        left.appendChild(document.createTextNode(" defeated "));
+        left.appendChild(document.createTextNode(" eliminated "));
         left.appendChild(makeEl("strong", "", m.loserName));
         left.appendChild(document.createTextNode(" "));
         left.appendChild(makeEl("span", "neg", "(" + m.loss + ")"));
 
         item.appendChild(left);
-        item.appendChild(makeEl("span", "muted", dt));
+        item.appendChild(makeEl("span", "muted", time));
         historyList.appendChild(item);
       });
     }
 
-    function renderTournament() {
-      tournamentWrap.innerHTML = "";
-      const t = ladderData.tournament;
+    function renderTourneyChecklist() {
+      const checkedIds = new Set();
+      tourneyPlayerChecklist.querySelectorAll("input:checked").forEach(function (cb) {
+        checkedIds.add(cb.value);
+      });
 
-      if (!t || !Array.isArray(t.rounds) || t.rounds.length === 0) {
-        tournamentTitle.textContent = "Tournament Bracket";
-        tournamentWrap.appendChild(makeEl("div", "empty", "No active or completed tournament in the current standings."));
+      tourneyPlayerChecklist.innerHTML = "";
+      if (state.players.length === 0) {
+        tourneyPlayerChecklist.appendChild(makeEl("div", "empty", "Register runners in the first tab to build a bracket."));
         return;
       }
 
-      tournamentTitle.textContent = t.name || "Tournament Bracket";
+      const sorted = state.players.slice().sort(function (a, b) { return b.elo - a.elo; });
+      sorted.forEach(function (p) {
+        const lbl = makeEl("label", "check-pill");
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.value = p.id;
+        cb.checked = checkedIds.size === 0 ? true : checkedIds.has(p.id);
+        lbl.appendChild(cb);
+        lbl.appendChild(document.createTextNode(p.name + " (" + p.elo + ")"));
+        tourneyPlayerChecklist.appendChild(lbl);
+      });
+    }
+
+    function advanceBracketMatch(roundIdx, matchIdx, winnerPlayer) {
+      const t = state.tournament;
+      if (!t) return;
+      const match = t.rounds[roundIdx][matchIdx];
+      if (!match || match.winner || !match.p1 || !match.p2) return;
+
+      pushSnapshot();
+      const loserPlayer = match.p1.id === winnerPlayer.id ? match.p2 : match.p1;
+      match.winner = { id: winnerPlayer.id, name: winnerPlayer.name };
+
+      if (t.affectsElo) {
+        recordMatchResult(winnerPlayer.id, loserPlayer.id);
+      }
+
+      if (roundIdx + 1 < t.rounds.length) {
+        const nextMatch = t.rounds[roundIdx + 1][Math.floor(matchIdx / 2)];
+        if (matchIdx % 2 === 0) {
+          nextMatch.p1 = { id: winnerPlayer.id, name: winnerPlayer.name };
+        } else {
+          nextMatch.p2 = { id: winnerPlayer.id, name: winnerPlayer.name };
+        }
+      }
+
+      render();
+    }
+
+    function renderBracket() {
+      bracketWrap.innerHTML = "";
+      const t = state.tournament;
+      clearTourneyBtn.style.display = t ? "inline-block" : "none";
+
+      if (!t || !Array.isArray(t.rounds) || t.rounds.length === 0) {
+        bracketWrap.appendChild(makeEl("div", "empty", "No active bracket. Select runners above and click Generate Bracket."));
+        return;
+      }
+
+      const title = makeEl("h3", "", t.name);
+      title.style.marginTop = "0";
+      bracketWrap.appendChild(title);
 
       const finalRound = t.rounds[t.rounds.length - 1];
       if (finalRound && finalRound[0] && finalRound[0].winner) {
-        tournamentWrap.appendChild(makeEl("div", "champion-banner", "Champion: " + finalRound[0].winner.name));
+        bracketWrap.appendChild(makeEl("div", "champ-banner", "APEX CHAMPION: " + finalRound[0].winner.name));
       }
 
-      const bracket = makeEl("div", "bracket-wrap");
+      const board = makeEl("div", "bracket-wrap");
+      t.rounds.forEach(function (round, rIdx) {
+        const col = makeEl("div", "round-col");
+        const rName = rIdx === t.rounds.length - 1 ? "Finals" : "Round " + (rIdx + 1);
+        col.appendChild(makeEl("div", "round-title", rName));
 
-      t.rounds.forEach(function (roundMatches, rIdx) {
-        const roundCol = makeEl("div", "bracket-round");
-        const rName = rIdx === t.rounds.length - 1
-          ? "Finals"
-          : rIdx === t.rounds.length - 2
-            ? "Semifinals"
-            : "Round " + (rIdx + 1);
-
-        roundCol.appendChild(makeEl("div", "round-title", rName));
-
-        roundMatches.forEach(function (match) {
+        round.forEach(function (match, mIdx) {
           const box = makeEl("div", "match-box");
-          const slots = [match.p1, match.p2];
+          const canPick = !match.winner && match.p1 && match.p2;
 
-          slots.forEach(function (player, sIdx) {
-            const isWinner = match.winner && player && match.winner.id === player.id;
-            const slot = makeEl("div", isWinner ? "match-slot winner" : "match-slot");
-            const label = player ? player.name : (sIdx === 1 && match.bye ? "BYE" : "TBD");
-            slot.appendChild(makeEl("span", "", label));
-            if (player && player.elo !== undefined) {
-              slot.appendChild(makeEl("span", "muted", String(player.elo)));
+          [match.p1, match.p2].forEach(function (player) {
+            const isWin = match.winner && player && match.winner.id === player.id;
+            const cls = "seed-slot" + (isWin ? " winner" : "") + (canPick ? " clickable" : "");
+            const slot = makeEl("div", cls);
+            slot.appendChild(makeEl("span", "", player ? player.name : "TBD"));
+            if (isWin) slot.appendChild(makeEl("span", "", "WIN"));
+
+            if (canPick && player) {
+              slot.addEventListener("click", function () {
+                advanceBracketMatch(rIdx, mIdx, player);
+              });
             }
             box.appendChild(slot);
           });
 
-          roundCol.appendChild(box);
+          col.appendChild(box);
         });
 
-        bracket.appendChild(roundCol);
+        board.appendChild(col);
       });
 
-      tournamentWrap.appendChild(bracket);
+      bracketWrap.appendChild(board);
     }
 
-    function renderAll() {
+    function render() {
+      saveState();
+      updateSelects();
       renderStats();
       renderLeaderboard();
       renderHistory();
-      renderTournament();
+      renderTourneyChecklist();
+      renderBracket();
+      undoBtn.disabled = state.snapshots.length === 0;
+    }
 
-      if (ladderData.exportedAt) {
-        const formatted = new Date(ladderData.exportedAt).toLocaleString();
-        lastUpdated.textContent = "Official Read-Only Standings · Last Updated: " + formatted;
-      } else {
-        lastUpdated.textContent = "Official Read-Only Standings · Starting Elo: 1200 · K-Factor: 32";
+    addPlayerForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      const name = playerNameInput.value.trim();
+      if (!name) return;
+
+      if (state.players.some(function (p) { return p.name.toLowerCase() === name.toLowerCase(); })) {
+        alert("That runner callsign is already registered.");
+        return;
       }
-    }
 
-    function loadData() {
-      fetch("data.json?t=" + Date.now())
-        .then(function (res) {
-          if (!res.ok) throw new Error("No data.json");
-          return res.json();
-        })
-        .then(function (json) {
-          if (json && Array.isArray(json.players)) {
-            ladderData = json;
-            statusNotice.style.display = "none";
-            renderAll();
+      pushSnapshot();
+      state.players.push({
+        id: String(Date.now() + Math.random()),
+        name: name,
+        elo: START_ELO,
+        wins: 0,
+        losses: 0,
+        streak: 0
+      });
+
+      playerNameInput.value = "";
+      render();
+    });
+
+    winnerSelect.addEventListener("change", updatePreview);
+    loserSelect.addEventListener("change", updatePreview);
+
+    matchForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!winnerSelect.value || !loserSelect.value || winnerSelect.value === loserSelect.value) return;
+      pushSnapshot();
+      recordMatchResult(winnerSelect.value, loserSelect.value);
+      render();
+    });
+
+    createTourneyBtn.addEventListener("click", function () {
+      const selected = new Array();
+      tourneyPlayerChecklist.querySelectorAll("input:checked").forEach(function (cb) {
+        const p = getPlayer(cb.value);
+        if (p) selected.push({ id: p.id, name: p.name, elo: p.elo });
+      });
+
+      if (selected.length < 2) {
+        alert("Select at least 2 runners for a tournament.");
+        return;
+      }
+
+      if (seedModeSelect.value === "random") {
+        for (let i = selected.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = selected[i];
+          selected[i] = selected[j];
+          selected[j] = tmp;
+        }
+      } else {
+        selected.sort(function (a, b) { return b.elo - a.elo; });
+      }
+
+      let size = 2;
+      while (size < selected.length) size *= 2;
+
+      const slots = selected.slice();
+      while (slots.length < size) slots.push(null);
+
+      const round1 = new Array();
+      for (let i = 0; i < size / 2; i++) {
+        const p1 = slots[i];
+        const p2 = slots[size - 1 - i];
+        const m = { p1: p1, p2: p2, winner: null };
+        if (p1 && !p2) m.winner = p1;
+        if (p2 && !p1) m.winner = p2;
+        round1.push(m);
+      }
+
+      const rounds = [round1];
+      let prevCount = round1.length;
+      while (prevCount > 1) {
+        const nextRound = new Array();
+        for (let i = 0; i < prevCount / 2; i++) {
+          nextRound.push({ p1: null, p2: null, winner: null });
+        }
+        rounds.push(nextRound);
+        prevCount = nextRound.length;
+      }
+
+      // Auto-advance first-round byes
+      for (let i = 0; i < round1.length; i++) {
+        if (round1[i].winner && rounds.length > 1) {
+          const nextMatch = rounds[1][Math.floor(i / 2)];
+          if (i % 2 === 0) nextMatch.p1 = round1[i].winner;
+          else nextMatch.p2 = round1[i].winner;
+        }
+      }
+
+      pushSnapshot();
+      state.tournament = {
+        name: tourneyNameInput.value.trim() || "Tau Ceti Elimination",
+        affectsElo: tourneyAffectsElo.checked,
+        rounds: rounds
+      };
+      render();
+    });
+
+    clearTourneyBtn.addEventListener("click", function () {
+      if (!confirm("Clear the active tournament bracket?")) return;
+      pushSnapshot();
+      state.tournament = null;
+      render();
+    });
+
+    undoBtn.addEventListener("click", function () {
+      const prev = state.snapshots.pop();
+      if (!prev) return;
+      const restored = JSON.parse(prev);
+      state.players = restored.players;
+      state.matches = restored.matches;
+      state.tournament = restored.tournament || null;
+      render();
+    });
+
+    resetBtn.addEventListener("click", function () {
+      if (!confirm("Reset all runners, Elo ratings, matches, and brackets?")) return;
+      state = createEmptyState();
+      render();
+    });
+
+    exportBtn.addEventListener("click", function () {
+      const payload = {
+        players: state.players,
+        matches: state.matches,
+        tournament: state.tournament,
+        exportedAt: new Date().toISOString()
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = "1v1-elo-save-" + dateStr + ".json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    importBtn.addEventListener("click", function () {
+      importFileInput.click();
+    });
+
+    importFileInput.addEventListener("change", function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (evt) {
+        try {
+          const parsed = JSON.parse(evt.target.result);
+          if (!parsed || !Array.isArray(parsed.players) || !Array.isArray(parsed.matches)) {
+            alert("Invalid save file format.");
+            return;
           }
-        })
-        .catch(function () {
-          statusNotice.style.display = "block";
-          statusNotice.textContent = "Setup Note: Place your exported save file named data.json in the same folder as this index.html file and host them together (e.g., on Netlify Drop or GitHub Pages) to display live standings.";
-          renderAll();
-        });
-    }
+          pushSnapshot();
+          state.players = parsed.players;
+          state.matches = parsed.matches;
+          state.tournament = parsed.tournament || null;
+          render();
+          alert("Save file imported successfully.");
+        } catch (err) {
+          alert("Could not read save file.");
+        }
+      };
+      reader.readAsText(file);
+      importFileInput.value = "";
+    });
 
-    loadData();
+    render();
   </script>
 </body>
 </html>
